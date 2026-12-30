@@ -1,21 +1,38 @@
 # Branchlog
 
-One machine prints `ERROR`. Fork it twice. Each child prints `ERROR` once.
-Reading the three histories returns **five** errors, but only **three** happened.
-Counting unique messages gives **one**. [Measured in the local demo](docs/MEASURED.md).
+**Three HTTP requests, five access records.** We sent one GET to Nginx, forked
+the running machine twice on virtax, then sent one GET to each child. Both
+children inherited the original request. Their two new requests produced
+identical log text, so deduplicating by message would lose a real request.
+[Measured on virtax](docs/MEASURED.md#live-runs)
 
 Branchlog attributes each retained application log line to new work, copied history,
 or an unknown origin. It can bracket a capture with reads of an unmodified app's
-logs or use a cooperating writer to handle rollovers. **Local tests passed;
-live virtax validation pending.**
+logs or use a cooperating writer to handle rollovers.
+
+[Watch the 75-second replay](https://raw.githubusercontent.com/sriram-dev-687/branchlog/main/docs/branchlog.mp4)
+| [Captions](docs/branchlog.srt)
+| [Both live jobs](https://github.com/sriram-dev-687/branchlog/actions/runs/52750142650)
 
 Built during the virtax Holiday Hackathon: both attribution methods, the
 recording and replay CLI, the experiment runner and the tests.
 [Judge walkthrough](JUDGES.md) | [Dependencies and disclosure](docs/DISCLOSURE.md)
 
-## Try it locally
+## Replay the real logs
 
-Python 3.10 or later, no packages or server required. Run from this directory:
+Python 3.10 or later, no packages or server required. From this checkout:
+
+```sh
+python -m branchlog replay evidence/nginx.json --match "GET /"
+python -m branchlog replay evidence/rollover.json.gz
+```
+
+The first command shows each matching event and its origin. The second
+replays a full log buffer. Skipping the original buffer length dropped both
+fresh writes. Branchlog preserved them by locating the capture marker in the
+retained history. [Measured results and original job links](docs/MEASURED.md#live-runs)
+
+## Simulate edge cases
 
 ```sh
 python -m branchlog demo
@@ -98,8 +115,8 @@ two disposable Ubuntu runners. One sends a GET to stock Nginx before capture
 and another in each child. The other fills a BusyBox log before capture.
 Each job checks for KVM, installs virtax on that runner and saves its recording
 and report as a workflow artifact. No repository secrets are needed.
-The [workflow](.github/workflows/virtax.yml) is manual and has not yet been
-validated on a hosted runner. Review the [installation steps](.github/runner.sh)
+The [workflow](.github/workflows/virtax.yml) is manual.
+Review the [installation steps](.github/runner.sh)
 before running; they require administrator access on the temporary host.
 
 ### On an existing cluster

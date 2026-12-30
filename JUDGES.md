@@ -3,14 +3,14 @@
 **One minute.** From this checkout with Python 3.10+, run:
 
 ```sh
-python -m branchlog demo
-python -m branchlog demo rollover
+python -m branchlog replay evidence/nginx.json --match "GET /"
+python -m branchlog replay evidence/rollover.json.gz
 ```
 
-Both commands are simulations. Compare `Fixed skip` with `Branchlog` and the
-workload's write count. In the second case, one old line rolls off each child's
+Both commands replay [measured virtax recordings](docs/MEASURED.md#live-runs).
+Compare `Fixed skip` with `Branchlog` and the workload's write count.
+In the second case, one old line rolls off each child's
 buffer. Skipping the original buffer length now drops both fresh events.
-[Local counts and limitations](docs/MEASURED.md)
 
 **Five minutes.** Run `python -m unittest discover -s tests -v`. Read
 [the small-history test](tests/test_capture_window.py) and

@@ -2,3 +2,5 @@
 *.sh text eol=lf
 *.yml text eol=lf
 *.py text eol=lf
+evidence/*.json -text
+*.gz binary

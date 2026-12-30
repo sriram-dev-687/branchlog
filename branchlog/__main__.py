@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
@@ -15,8 +16,30 @@ SCENARIOS = {
 }
 
 
-def write_event(event: Event):
-    print(json.dumps(asdict(event)))
+def trace(recording: Recording, match: str | None, jsonl: bool):
+    counts = Counter()
+
+    def write_event(event: Event):
+        # Filter after attribution: removing even one input line can move the boundary.
+        if match is not None and match not in event.line.text:
+            return
+        counts[event.status] += 1
+        if jsonl:
+            print(json.dumps(asdict(event)))
+        else:
+            print(
+                f"{event.machine}  {event.line.at}  {event.status:<7} {event.reason}".rstrip()
+            )
+
+    if not jsonl:
+        print(f"Source: {recording.source} | Match: {match!r}")
+    report = analyze(recording.machines, recording.points, emit=write_event)
+    if not jsonl:
+        print(
+            f"{counts.total()} matching lines: {counts['new']} new, "
+            f"{counts['copied']} copied, {counts['unknown']} unknown"
+        )
+    return report
 
 
 def main():
@@ -27,6 +50,7 @@ def main():
     demo.add_argument("--save", type=Path, help="write a new JSON recording")
     replay = commands.add_parser("replay", help="analyze saved evidence")
     replay.add_argument("path", type=Path)
+    replay.add_argument("--match", help="show events containing this literal text")
     replay.add_argument(
         "--jsonl", action="store_true", help="print one attributed event per line"
     )
@@ -34,8 +58,8 @@ def main():
     try:
         if args.command == "replay":
             recording = Recording.load(args.path)
-            if args.jsonl:
-                report = analyze(recording.machines, recording.points, emit=write_event)
+            if args.jsonl or args.match is not None:
+                report = trace(recording, args.match, args.jsonl)
             else:
                 report = display(recording)
         else:
@@ -47,7 +71,7 @@ def main():
             print(
                 f"Workload: {before} before capture + 2 x {after} afterwards = {before + 2 * after} emissions"
             )
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError) as exc:
         parser.error(str(exc))
     return 2 if any(row.reason for row in report.rows) else 0
 

@@ -10,5 +10,6 @@ live experiments use the upstream virtax Python SDK and public BusyBox
 1.37 and Nginx 1.28 Alpine images. They are not bundled or modified. The platform supplies machine
 snapshots, disk copies and the guest log buffer.
 
-The local examples are synthetic. Only a recording collected by the live
-runner on a real cluster should be presented as a virtax run.
+The `demo` examples are synthetic. The [included recordings](MEASURED.md#live-runs)
+come from two real virtax jobs. The video shows CLI replays of those recordings
+and explanatory graphics, not a continuous recording of the cluster installation.

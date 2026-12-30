@@ -1,5 +1,43 @@
 # Evidence and limits
 
+## Live runs
+
+**Measured on 30 December 2026.** [Workflow run 52750142650](https://github.com/sriram-dev-687/branchlog/actions/runs/52750142650)
+at commit `c8a14b9` ran each workload once, on separate GitHub-hosted
+Linux 7.0.0-1024-azure runners with KVM. Each installed virtax 0.1.27
+(reported build `c4473dc9b62ba4b2`) and Python SDK 0.1.27. Both jobs passed.
+
+| Workload | Observed log lines | New | Copied | Unknown |
+| --- | ---: | ---: | ---: | ---: |
+| [Nginx GETs only](../evidence/nginx.json) | 5 | 3 | 2 | 0 |
+| Nginx including startup | 53 | 19 | 34 | 0 |
+| [BusyBox rollover](../evidence/rollover.json.gz), excluding markers | 29,997 | 10,001 | 19,996 | 0 |
+
+[Nginx job](https://github.com/sriram-dev-687/branchlog/actions/runs/52750142650/job/163264826331):
+the parent reads before and after capture match. Each contains 16 startup
+lines and one GET. Each child contains the same 17 lines plus one new GET.
+Both new GETs have identical text. Filtering happens after classification.
+The driver checked one successful request per machine independently of the
+attribution logic. Fixed skip also works here.
+
+[Rollover job](https://github.com/sriram-dev-687/branchlog/actions/runs/52750142650/job/163264826825):
+the writer prints 9,999 errors and one marker before capture. In each child
+it prints one more error, displacing the oldest line. Fixed skip counted
+9,999 errors, missing both child writes. Branchlog counted 10,001.
+The reference is the controlled writer's program, not a separate kernel probe.
+
+The [replay commands](../README.md#replay-the-real-logs) reproduced these counts
+in three fresh CLI processes per recording. These are replays, not additional
+cluster runs. The bundled data matches the two original JSON files after
+decompression. SHA-256 of the uncompressed bytes:
+
+```text
+1e8f00d8b3a49a1c38d6f9b119e20496e86c9e8e0127cc99b1f40fb65cb49c39  nginx.json
+2cb841dfeb12a9c9cb81e2fdc7e161f54b9d31292c6c6f58470ac65750c11683  rollover.json
+```
+
+## Local simulation
+
 30 December 2026. Windows, Python 3.13.5. These counts come from the local
 simulation, not a virtax host. The workload prints identical application lines.
 The parent stops at a marker; each child continues from the same retained buffer.
@@ -25,7 +63,8 @@ the records alone, so it reports uncertainty and returns exit code 2.
 
 ## Verification
 
-- **Measured locally:** `python -m unittest discover -s tests -v` passed 13 tests.
+- **Measured locally:** `python -m unittest discover -s tests -v` passed 15 tests,
+  including [replays of both live recordings](../tests/test_live_recordings.py).
   [Capture-window tests](../tests/test_capture_window.py) enumerate all possible
   fork positions for histories of up to three entries using two distinct lines.
   They derive expected classifications by comparing possible histories.
@@ -45,10 +84,7 @@ the records alone, so it reports uncertainty and returns exit code 2.
 
 ## Not yet measured
 
-No live virtax results, capture overhead, restart behavior, hibernate/wake
-evidence or throughput numbers. Local WSL exposed KVM but ran kernel 5.15,
-below the documented 6.17 minimum. No remote endpoint was configured.
-
-Next: record both live cases on a compatible cluster. Preserve the machine and
-point IDs, version, host specs and raw results. Compare repeated capture times
-with and without the marker protocol before claiming an overhead figure.
+No capture overhead, restart behavior, hibernate/wake evidence or throughput
+numbers. The live unmarked capture had no concurrent output. Concurrent writes,
+missing markers and nested forks were exercised in local tests, not on a live
+cluster. Neither experiment establishes general accuracy on arbitrary workloads.

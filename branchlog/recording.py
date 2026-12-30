@@ -1,5 +1,6 @@
 """A portable record of the evidence, not precomputed counts."""
 
+import gzip
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -17,13 +18,16 @@ class Recording:
         return analyze(self.machines, self.points)
 
     def save(self, path: Path):
-        with path.open("x", encoding="utf-8") as out:
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "xt", encoding="utf-8") as out:
             json.dump(asdict(self), out, indent=2)
             out.write("\n")
 
     @classmethod
     def load(cls, path: Path):
-        data = json.loads(path.read_text(encoding="utf-8"))
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8") as stream:
+            data = json.load(stream)
         machines = [
             Machine(m["id"], m["point"], tuple(Line(**line) for line in m["lines"]))
             for m in data["machines"]

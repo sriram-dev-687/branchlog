@@ -14,3 +14,4 @@ GITHUB_RESEARCH.csv
 .virtax-state/
 cluster.toml
 *.mp4
+!docs/branchlog.mp4

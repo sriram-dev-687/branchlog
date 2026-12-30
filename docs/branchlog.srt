@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:08,000
+Three requests. Five access lines.
+A virtax fork inherits the parent's log. Read every history and a request can look new twice more.
+
+2
+00:00:08,000 --> 00:00:18,000
+Where did the extra lines come from?
+We sent one GET, captured the running machine, then sent one GET in each child.
+
+3
+00:00:18,000 --> 00:00:27,000
+The two new log messages match.
+Deduplicating by message would throw away a real request. Look at the positions instead.
+
+4
+00:00:27,000 --> 00:00:37,000
+Read the parent on both sides of capture.
+The parent stayed at 17 lines. In each fork, the next line belongs to that child.
+
+5
+00:00:37,000 --> 00:00:48,000
+What if the buffer is already full?
+A second experiment filled all 10,000 slots: 9,999 writes, then a marker. Each child wrote once.
+
+6
+00:00:48,000 --> 00:00:57,000
+A fixed offset drops both new writes.
+The marker moved one slot left. The retained prefix still matched the end of the captured log.
+
+7
+00:00:57,000 --> 00:01:06,000
+Some events cannot be attributed.
+If two histories fit the evidence, the CLI reports unknown and exits 2. It does not guess.
+
+8
+00:01:06,000 --> 00:01:15,000
+Replay both runs yourself.
+The repository contains the original windows. Every replay computes the verdicts again.
