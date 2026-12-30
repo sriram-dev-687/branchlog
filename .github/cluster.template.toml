@@ -1,0 +1,36 @@
+[release]
+url = "https://storage.googleapis.com/virtax-releases"
+version = "0.1.27"
+
+[cluster]
+ssh = "RUNNER_USER@127.0.0.1"
+at = "RUNNER_ADDRESS"
+name_servers = ["1.1.1.1", "8.8.8.8"]
+
+[[cluster.ranges]]
+name = "ports"
+use = "ports"
+blocks = ["RUNNER_ADDRESS/32"]
+only = [{ from = 30000, to = 32767 }]
+
+[[cluster.ranges]]
+name = "hosts"
+use = "hosts"
+blocks = ["RUNNER_ADDRESS/32"]
+
+[cluster.worker]
+outside = "RUNNER_INTERFACE"
+
+[[control]]
+name = "ctl-0"
+
+[[worker]]
+name = "worker-0"
+
+[worker.storage.pools.local]
+file = "/var/lib/virtax/pool.img"
+size = "8GiB"
+
+[[ingress]]
+name = "ingress-0"
+addresses = ["RUNNER_ADDRESS"]

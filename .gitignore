@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+*.db
+recordings/
+HACKATHON_RESEARCH.md
+GITHUB_RESEARCH.csv
+.local/
+.hackathon/
+.virtax-state/
+cluster.toml
+*.mp4

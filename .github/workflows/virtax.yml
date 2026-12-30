@@ -1,0 +1,55 @@
+name: Run Branchlog on virtax
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [nginx, rollover]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check runner and analyzer
+        run: |
+          uname -sr
+          test -c /dev/kvm || { echo "Runner has no KVM"; exit 1; }
+          dpkg --compare-versions "$(uname -r)" ge 6.17
+          python -m unittest discover -s tests -v
+          python -m pip install virtax==0.1.27
+      - name: Install virtax on this disposable runner
+        run: bash .github/runner.sh
+      - name: Capture, check and replay
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          mkdir recordings
+          VIRTAX_API="$(cat "$RUNNER_TEMP/branchlog/address")"
+          VIRTAX_API_KEY="$(cat "$RUNNER_TEMP/branchlog/.virtax-state/api-key")"
+          test -n "$VIRTAX_API_KEY"
+          export VIRTAX_API VIRTAX_API_KEY
+          timeout 6m python -m branchlog.live --provision "--$MODE" --save "recordings/$MODE.json" |
+            tee "recordings/$MODE.txt"
+          unset VIRTAX_API_KEY
+          python -m branchlog replay "recordings/$MODE.json"
+      - name: Keep workload evidence only
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: branchlog-${{ matrix.mode }}
+          path: |
+            recordings/${{ matrix.mode }}.json
+            recordings/${{ matrix.mode }}.txt
+          if-no-files-found: warn
+          retention-days: 14
